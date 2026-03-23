@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operação Loop Infinito</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #111933;
+      --card: rgba(17, 25, 51, 0.78);
+      --card-strong: rgba(24, 35, 71, 0.94);
+      --line: rgba(255, 255, 255, 0.1);
+      --text: #eef2ff;
+      --muted: #b7c1e0;
+      --accent: #ff4d4f;
+      --accent-2: #7dd3fc;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+      --radius: 22px;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at top left, rgba(125, 211, 252, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(255, 77, 79, 0.18), transparent 24%),
+        linear-gradient(180deg, #060913 0%, #0b1020 48%, #0a0f1d 100%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      background: rgba(6, 9, 19, 0.62);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--accent), #ff7a7b);
+      box-shadow: 0 10px 24px rgba(255, 77, 79, 0.35);
+      font-size: 18px;
+    }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .nav a {
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 8px 12px;
+      border-radius: 999px;
+      transition: 0.2s ease;
+    }
+
+    .nav a:hover {
+      color: var(--text);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .hero {
+      padding: 78px 0 34px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-copy {
+      padding: 34px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-copy::after {
+      content: "";
+      position: absolute;
+      inset: auto -40px -40px auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(255,77,79,0.18), transparent 70%);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-2);
+      background: rgba(125, 211, 252, 0.08);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      padding: 8px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 4vw, 4.5rem);
+      line-height: 0.95;
+      margin: 0 0 16px;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-copy p {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 68ch;
+      margin: 0 0 24px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #ff7677);
+      color: white;
+      box-shadow: 0 16px 34px rgba(255, 77, 79, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .stats {
+      padding: 26px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      align-content: start;
+    }
+
+    .stat-card {
+      background: var(--card-strong);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.7rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-card span {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    section {
+      padding: 18px 0 8px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-heading h2 {
+      font-size: clamp(1.55rem, 2.2vw, 2.4rem);
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 62ch;
+    }
+
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.15rem;
+    }
+
+    .card p, .card li { color: var(--muted); }
+
+    ul.clean {
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .terminal {
+      background: #04070e;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .terminal-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.red { background: #ff5f57; }
+    .dot.yellow { background: #febc2e; }
+    .dot.green { background: #28c840; }
+
+    pre {
+      margin: 0;
+      padding: 22px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.96rem;
+      color: #d7e0ff;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .checklist li::marker { color: var(--ok); }
+
+    .team-role {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .team-role::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 14px;
+    }
+
+    .timeline-step {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--line);
+    }
+
+    .time-badge {
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255,77,79,0.18), rgba(125,211,252,0.18));
+      border: 1px solid rgba(255,255,255,0.08);
+      font-weight: 800;
+    }
+
+    .challenge-card {
+      min-height: 230px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(24, 35, 71, 0.96), rgba(12, 17, 32, 0.96));
+    }
+
+    .challenge-number {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--line);
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .challenge-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--warn);
+      margin-bottom: 8px;
+    }
+
+    .victory-grid .card {
+      text-align: center;
+      padding-top: 28px;
+      padding-bottom: 28px;
+    }
+
+    .victory-icon {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    footer {
+      padding: 36px 0 60px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid,
+      .grid-2,
+      .grid-3,
+      .grid-4 {
+        grid-template-columns: 1fr;
+      }
+
+      .section-heading {
+        flex-direction: column;
+        align-items: start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        flex-direction: column;
+        align-items: start;
+      }
+
+      .hero-copy,
+      .stats,
+      .card {
+        padding: 20px;
+      }
+
+      h1 { line-height: 1; }
+      .timeline-step { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">⚠</div>
+        <div>Operação Loop Infinito</div>
+      </div>
+      <nav class="nav">
+        <a href="#enunciado">Enunciado</a>
+        <a href="#objetivo">Objetivo</a>
+        <a href="#resultado">Relatório Final</a>
+        <a href="#exemplo">Exemplo</a>
+        <a href="#requisitos">Requisitos</a>
+        <a href="#equipe">Equipe</a>
+        <a href="#tempo">Missão</a>
+        <a href="#desafios">Cards</a>
+        <a href="#vitoria">Vitória</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="panel hero-copy">
+          <div class="eyebrow">Desafio de Programação • Estruturas de Repetição</div>
+          <h1>Operação<br>Loop Infinito</h1>
+          <p>
+            A base tecnológica da Fatec sofreu um ataque do grupo hacker <strong>Loop Infinito</strong>.
+            O sistema de registro de suprimentos foi corrompido e sua equipe foi convocada para restaurá-lo.
+            A missão é desenvolver, em <strong>C++</strong>, um programa que processe vários registros usando
+            <strong>estruturas de repetição</strong>.
+          </p>
+          <div class="pill-row">
+            <span class="pill">C++</span>
+            <span class="pill">while / do while</span>
+            <span class="pill">Acumuladores</span>
+            <span class="pill">Contadores</span>
+            <span class="pill">Trabalho em grupo</span>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#enunciado">Iniciar Missão</a>
+            <a class="btn btn-secondary" href="#desafios">Ver Cards Extras</a>
+          </div>
+        </div>
+        <div class="panel stats">
+          <div class="stat-card">
+            <strong>35 min</strong>
+            <span>Tempo sugerido para restaurar o sistema</span>
+          </div>
+          <div class="stat-card">
+            <strong>3 alunos</strong>
+            <span>Analista, Programador e Testador</span>
+          </div>
+          <div class="stat-card">
+            <strong>1 missão</strong>
+            <span>Cadastrar suprimentos até o comando FIM</span>
+          </div>
+          <div class="stat-card">
+            <strong>3 níveis</strong>
+            <span>Concluída, Avançada e Elite</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="enunciado">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Enunciado</h2>
+          <p>Reconstrua o sistema de logística da base e impeça o colapso operacional.</p>
+        </div>
+        <div class="card">
+          <p>
+            O grupo hacker <strong>Loop Infinito</strong> corrompeu o sistema responsável por registrar os suprimentos recebidos pela base.
+            Sem esse sistema, a operação não consegue controlar recursos nem custos. Sua equipe foi convocada para desenvolver um novo programa em <strong>C++</strong>.
+          </p>
+          <p>
+            O programa deve permitir registrar vários suprimentos. Para cada item, o operador deverá informar <strong>nome</strong>, <strong>quantidade recebida</strong> e <strong>custo por unidade</strong>.
+            O cadastro só termina quando o operador digitar <strong>FIM</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="objetivo">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Objetivo</h2>
+          <p>Aplicar estruturas de repetição em um problema contextualizado, com entrada contínua e geração de relatório.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Desenvolver lógica</h3>
+            <p>Planejar um algoritmo com condição de parada, acumuladores, contadores e comparação de valores.</p>
+          </div>
+          <div class="card">
+            <h3>Programar em C++</h3>
+            <p>Implementar a solução usando <strong>while</strong> ou <strong>do while</strong>, com leitura e processamento de vários registros.</p>
+          </div>
+          <div class="card">
+            <h3>Validar o sistema</h3>
+            <p>Testar o comportamento do programa e verificar se os cálculos e o fluxo de repetição estão corretos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultado">
+      <div class="container">
+        <div class="section-heading">
+          <h2>O que mostrar ao final</h2>
+          <p>Ao encerrar o cadastro, o sistema deve gerar um relatório final completo.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Relatório obrigatório</h3>
+            <ul class="clean checklist">
+              <li>Total de itens recebidos</li>
+              <li>Custo total acumulado</li>
+              <li>Média de custo por item</li>
+              <li>Item com maior custo unitário</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Lógica esperada</h3>
+            <p>Durante a repetição, o programa deve acumular quantidades, acumular custos e comparar o custo unitário atual com o maior custo já registrado.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exemplo">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Exemplo de execução</h2>
+          <p>Use este modelo como referência para a interação esperada no console.</p>
+        </div>
+        <div class="terminal">
+          <div class="terminal-top">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <pre>=== SISTEMA DE RECUPERAÇÃO DA BASE ===
+
+Digite o nome do suprimento (ou FIM para encerrar):
+bateria
+
+Quantidade recebida:
+10
+
+Custo por unidade:
+12.5
+
+Digite o nome do suprimento (ou FIM para encerrar):
+sensor
+
+Quantidade recebida:
+5
+
+Custo por unidade:
+40
+
+Digite o nome do suprimento (ou FIM para encerrar):
+FIM
+
+=== RELATÓRIO FINAL ===
+Total de itens recebidos: 15
+Custo total acumulado: 325
+Média de custo por item: 21.67
+Item mais caro: sensor</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="requisitos">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Requisitos obrigatórios</h2>
+          <p>Esses critérios precisam estar presentes para a missão ser considerada concluída.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Implementação</h3>
+            <ul class="clean checklist">
+              <li>Usar estrutura de repetição: <strong>while</strong> ou <strong>do while</strong></li>
+              <li>Permitir registrar vários itens</li>
+              <li>Encerrar somente quando o usuário digitar <strong>FIM</strong></li>
+              <li>Calcular corretamente os resultados finais</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Boas práticas esperadas</h3>
+            <ul class="clean">
+              <li>Escolher nomes de variáveis claros</li>
+              <li>Organizar a leitura e o processamento dos dados</li>
+              <li>Evitar cálculos duplicados</li>
+              <li>Testar com mais de um cenário de entrada</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="equipe">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Organização da equipe</h2>
+          <p>Cada grupo atua como uma célula de resposta rápida em ciberdefesa.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card team-role">
+            <h3>Analista</h3>
+            <p>Planeja a lógica, define as variáveis necessárias, determina a condição de parada e esboça o fluxograma ou pseudocódigo.</p>
+          </div>
+          <div class="card team-role">
+            <h3>Programador</h3>
+            <p>Implementa a solução em C++, organiza a estrutura de repetição e integra os cálculos no fluxo principal.</p>
+          </div>
+          <div class="card team-role">
+            <h3>Testador</h3>
+            <p>Executa casos de teste, valida os resultados, identifica falhas e confirma se a missão foi concluída corretamente.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tempo">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Tempo de missão</h2>
+          <p>Roteiro sugerido para uma aula prática dinâmica no laboratório.</p>
+        </div>
+        <div class="card timeline">
+          <div class="timeline-step">
+            <div class="time-badge">5 min</div>
+            <div>
+              <h3>Abertura da missão</h3>
+              <p>Leitura do enunciado, contextualização do ataque e divisão dos papéis na equipe.</p>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <div class="time-badge">10 min</div>
+            <div>
+              <h3>Planejamento</h3>
+              <p>Fluxograma ou pseudocódigo, definição da condição de parada, acumuladores e comparação do item mais caro.</p>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <div class="time-badge">15 min</div>
+            <div>
+              <h3>Implementação</h3>
+              <p>Codificação em C++ com foco na repetição, leitura dos dados e geração do relatório final.</p>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <div class="time-badge">5 min</div>
+            <div>
+              <h3>Teste final</h3>
+              <p>Execução com diferentes cenários para validar a lógica e corrigir inconsistências.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="desafios">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Cards com desafios extras</h2>
+          <p>Distribua os cards para equipes que concluírem a missão principal mais cedo.</p>
+        </div>
+        <div class="grid-4">
+          <article class="card challenge-card">
+            <div>
+              <div class="challenge-number">1</div>
+              <span class="challenge-tag">Alerta</span>
+              <h3>Item crítico</h3>
+              <p>Se a quantidade de um item for maior que <strong>100</strong>, exiba a mensagem <strong>ALERTA: ESTOQUE CRÍTICO</strong>.</p>
+            </div>
+          </article>
+          <article class="card challenge-card">
+            <div>
+              <div class="challenge-number">2</div>
+              <span class="challenge-tag">Premium</span>
+              <h3>Suprimentos premium</h3>
+              <p>Conte quantos itens possuem custo unitário maior que <strong>50</strong> e mostre esse total no relatório.</p>
+            </div>
+          </article>
+          <article class="card challenge-card">
+            <div>
+              <div class="challenge-number">3</div>
+              <span class="challenge-tag">Estatística</span>
+              <h3>Tipos cadastrados</h3>
+              <p>Mostre também o número de <strong>tipos diferentes de suprimentos</strong> registrados durante a execução.</p>
+            </div>
+          </article>
+          <article class="card challenge-card">
+            <div>
+              <div class="challenge-number">4</div>
+              <span class="challenge-tag">Relatório</span>
+              <h3>Percentual de custo</h3>
+              <p>Mostre quanto cada item representa, em percentual, do <strong>custo total</strong> acumulado.</p>
+            </div>
+          </article>
+        </div>
+        <div class="grid-2" style="margin-top:18px;">
+          <article class="card challenge-card">
+            <div>
+              <div class="challenge-number">5</div>
+              <span class="challenge-tag">Modo Comando</span>
+              <h3>Menu repetitivo</h3>
+              <p>Transforme o programa em um menu com as opções: <strong>1 - Registrar suprimento</strong>, <strong>2 - Ver relatório parcial</strong>, <strong>3 - Encerrar sistema</strong>.</p>
+            </div>
+          </article>
+          <article class="card challenge-card">
+            <div>
+              <div class="challenge-number">6</div>
+              <span class="challenge-tag">Elite</span>
+              <h3>Desconto tático</h3>
+              <p>Se o custo total ultrapassar um valor definido pela equipe, aplique uma regra extra e exiba um relatório especial de economia.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="vitoria">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Condição de vitória</h2>
+          <p>A equipe sobe de nível conforme conclui a missão principal e os cards extras.</p>
+        </div>
+        <div class="grid-3 victory-grid">
+          <div class="card">
+            <span class="victory-icon">✅</span>
+            <h3>Missão concluída</h3>
+            <p>O programa funciona corretamente e entrega todos os requisitos obrigatórios.</p>
+          </div>
+          <div class="card">
+            <span class="victory-icon">🚀</span>
+            <h3>Missão avançada</h3>
+            <p>Além da missão principal, a equipe implementa pelo menos <strong>1 card extra</strong>.</p>
+          </div>
+          <div class="card">
+            <span class="victory-icon">🏆</span>
+            <h3>Missão elite</h3>
+            <p>A equipe conclui a missão principal e implementa <strong>2 ou mais cards extras</strong> com sucesso.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Operação Loop Infinito • Landing page para GitHub Pages • Algoritmos e Lógica de Programação
+    </div>
+  </footer>
+</body>
+</html>
